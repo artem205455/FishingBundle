@@ -70,6 +70,10 @@ public final class FishingLootConfig {
         return CATEGORY_WEIGHTS_BY_LUCK[FishingProbabilityManager.clampLuckLevel(luckLevel)].clone();
     }
 
+    public static List<ItemResource> resources() {
+        return RESOURCES;
+    }
+
     public static int[] countGroupMin() {
         return COUNT_GROUP_MIN.clone();
     }
