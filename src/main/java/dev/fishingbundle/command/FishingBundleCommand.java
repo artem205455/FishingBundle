@@ -11,21 +11,26 @@ import dev.fishingbundle.loot.FishingLootResult;
 import dev.fishingbundle.loot.FishingLootSettings;
 import dev.fishingbundle.loot.FishingRandom;
 import java.util.Locale;
+import net.fabricmc.fabric.api.permission.v1.PermissionPredicates;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.permissions.PermissionLevel;
 import net.minecraft.util.RandomSource;
 
 /**
  * In-game operator command for viewing and tweaking fishing chances.
  *
  * <p>Changes are applied to {@link FishingLootSettings} and last until the
- * server stops or {@code /fishingbundle reset} is run. Permissions use the
- * vanilla command permission level 2 (operators / command blocks).
+ * server stops or {@code /fishingbundle reset} is run. Access requires the
+ * permission node {@code fishingbundle:command/admin}, falling back to
+ * {@link PermissionLevel#GAMEMASTERS} (vanilla permission level 2, operators).
  */
 public final class FishingBundleCommand {
     private static final int DEFAULT_TEST_ROLLS = 10_000;
     private static final int MAX_TEST_ROLLS = 100_000;
+    private static final Identifier PERMISSION = Identifier.fromNamespaceAndPath("fishingbundle", "command/admin");
 
     private FishingBundleCommand() {
     }
@@ -33,7 +38,7 @@ public final class FishingBundleCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(
                 Commands.literal("fishingbundle")
-                        .requires(source -> source.hasPermission(2))
+                        .requires(PermissionPredicates.require(PERMISSION, PermissionLevel.GAMEMASTERS))
                         .executes(context -> show(context.getSource()))
                         .then(Commands.literal("show")
                                 .executes(context -> show(context.getSource())))
