@@ -50,11 +50,23 @@ public final class FishingLootHook {
         items.addAll(categoryTable.getRandomItems(params));
 
         BundlePlan bundlePlan = result.bundlePlan();
+        boolean bundleAdded = false;
         if (bundlePlan != null) {
-            BundleFillResult fill = MinecraftBundleFactory.create(bundlePlan);
-            items.add(fill.bundle());
-            for (ItemStack overflow : fill.overflow()) {
-                items.add(overflow.copy());
+            try {
+                BundleFillResult fill = MinecraftBundleFactory.create(bundlePlan);
+                items.add(fill.bundle());
+                for (ItemStack overflow : fill.overflow()) {
+                    items.add(overflow.copy());
+                }
+                bundleAdded = true;
+            } catch (RuntimeException e) {
+                // The chosen category loot is already rolled, so a bundle failure
+                // must only lose the bonus, never the whole catch.
+                dev.fishingbundle.FishingBundleMod.LOGGER.warn(
+                        "Fishing Bundle Overhaul could not fill the treasure bundle, "
+                                + "the category loot is kept: {}",
+                        e.toString()
+                );
             }
         }
         dev.fishingbundle.FishingBundleMod.LOGGER.info(
@@ -62,7 +74,7 @@ public final class FishingLootHook {
                 result.category(),
                 luckLevel,
                 openWater,
-                bundlePlan != null,
+                bundleAdded,
                 items.stream()
                         .map(stack -> stack.getItem().toString() + "x" + stack.getCount())
                         .toList()

@@ -35,7 +35,26 @@ public final class FishingProbabilityManager {
      * never exceed 100%.
      */
     public static int[] weightsForLevel(int luckLevel, boolean openWater) {
-        int[] weights = FishingLootConfig.categoryWeights(luckLevel);
+        return weightsForLevel(FishingLootSettings.categoryWeights(luckLevel), openWater);
+    }
+
+    /**
+     * Category weights (basis points) from an explicit settings snapshot.
+     *
+     * <p>When the hook is not in open water, treasure is unavailable, exactly as
+     * with the vanilla {@code in_open_water} loot condition. The remaining junk
+     * and fish weights are normalized to exactly 100% so the three categories
+     * never exceed 100%.
+     */
+    public static int[] weightsForLevel(
+            FishingLootSettings.Snapshot settings,
+            int luckLevel,
+            boolean openWater
+    ) {
+        return weightsForLevel(settings.categoryWeights(luckLevel), openWater);
+    }
+
+    private static int[] weightsForLevel(int[] weights, boolean openWater) {
         if (openWater) {
             return weights;
         }
@@ -65,13 +84,27 @@ public final class FishingProbabilityManager {
      * @param roll      basis-point roll (0.01% units)
      */
     public static FishingCategory selectCategory(int luckLevel, boolean openWater, int roll) {
+        return selectCategory(FishingLootSettings.snapshot(), luckLevel, openWater, roll);
+    }
+
+    /**
+     * Selects a category from a roll in {@code [0, 10_000)} using the given
+     * settings snapshot, so the category and bundle decisions of one roll see
+     * the same table.
+     */
+    public static FishingCategory selectCategory(
+            FishingLootSettings.Snapshot settings,
+            int luckLevel,
+            boolean openWater,
+            int roll
+    ) {
         if (roll < 0 || roll >= FishingLootConfig.PROBABILITY_SCALE) {
             throw new IllegalArgumentException(
                     "roll must be in [0, " + FishingLootConfig.PROBABILITY_SCALE + "), got " + roll
             );
         }
 
-        int[] weights = weightsForLevel(luckLevel, openWater);
+        int[] weights = weightsForLevel(settings, luckLevel, openWater);
         int cumulative = 0;
         for (FishingCategory category : FishingCategory.values()) {
             cumulative += weights[category.ordinal()];
