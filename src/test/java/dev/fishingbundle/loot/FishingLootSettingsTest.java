@@ -154,8 +154,8 @@ class FishingLootSettingsTest {
 
         assertArrayEquals(new int[] {0, 0, 10000}, FishingProbabilityManager.weightsForLevel(2));
         assertEquals(FishingCategory.FISH, FishingProbabilityManager.selectCategory(2, true, 0));
-        assertArrayEquals(new int[] {500, 700, 8800}, FishingProbabilityManager.weightsForLevel(1));
-        assertArrayEquals(new int[] {500, 700, 8800}, FishingProbabilityManager.weightsForLevel(3));
+        assertArrayEquals(new int[] {750, 600, 8650}, FishingProbabilityManager.weightsForLevel(1));
+        assertArrayEquals(new int[] {250, 800, 8950}, FishingProbabilityManager.weightsForLevel(3));
     }
 
     @Test
