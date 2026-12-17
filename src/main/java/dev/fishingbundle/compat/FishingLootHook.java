@@ -57,6 +57,16 @@ public final class FishingLootHook {
                 items.add(overflow.copy());
             }
         }
+        dev.fishingbundle.FishingBundleMod.LOGGER.info(
+                "Fishing Bundle Overhaul: category={} luckLevel={} openWater={} bundle={} loot={}",
+                result.category(),
+                luckLevel,
+                openWater,
+                bundlePlan != null,
+                items.stream()
+                        .map(stack -> stack.getItem().toString() + "x" + stack.getCount())
+                        .toList()
+        );
         return items;
     }
 

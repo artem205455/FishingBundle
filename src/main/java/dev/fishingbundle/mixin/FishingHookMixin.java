@@ -2,6 +2,7 @@ package dev.fishingbundle.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import dev.fishingbundle.FishingBundleMod;
 import dev.fishingbundle.compat.FishingHookAccess;
 import dev.fishingbundle.compat.FishingLootHook;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -51,6 +52,30 @@ public abstract class FishingHookMixin implements FishingHookAccess {
             LootParams params,
             Operation<ObjectArrayList<ItemStack>> original
     ) {
-        return FishingLootHook.resolve((FishingHook) (Object) this, params);
+        FishingHook hook = (FishingHook) (Object) this;
+        ObjectArrayList<ItemStack> items;
+        try {
+            items = FishingLootHook.resolve(hook, params);
+        } catch (RuntimeException e) {
+            // Keep the game playable if a hook resolves outside a server
+            // level or a datapack/protection mod changes the vanilla
+            // loot params: fall back to the original vanilla roll.
+            FishingBundleMod.LOGGER.warn(
+                    "Fishing Bundle Overhaul could not replace the fishing roll, "
+                            + "vanilla loot is used instead: {}",
+                    e.toString()
+            );
+            return original.call(originalTable, params);
+        }
+        if (FishingBundleMod.LOGGER.isDebugEnabled()) {
+            FishingBundleMod.LOGGER.debug(
+                    "Fishing Bundle Overhaul rolled {} items: {}",
+                    items.size(),
+                    items.stream()
+                            .map(stack -> stack.getItem().toString() + "x" + stack.getCount())
+                            .toList()
+            );
+        }
+        return items;
     }
 }
