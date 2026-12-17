@@ -1,0 +1,26 @@
+{
+    "schemaVersion": 1,
+    "id": "fishingbundle",
+    "version": "${version}",
+    "name": "Fishing Bundle Overhaul",
+    "description": "Luck of the Sea category tables and a 5% filled treasure bundle on TREASURES catches.",
+    "authors": [
+        "artem205455"
+    ],
+    "license": "Proprietary",
+    "environment": "*",
+    "entrypoints": {
+        "main": [
+            "dev.fishingbundle.FishingBundleMod"
+        ]
+    },
+    "mixins": [
+        "fishingbundle.mixins.json"
+    ],
+    "depends": {
+        "fabricloader": ">=${loader_version}",
+        "minecraft": "~${minecraft_version}",
+        "java": ">=25",
+        "fabric-api": "*"
+    }
+}

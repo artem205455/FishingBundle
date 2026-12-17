@@ -1,0 +1,98 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+	id 'maven-publish'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+def minecraftVersion = (project.findProperty('minecraft_version') ?: '26.3').toString()
+def fabricApiByMinecraft = [
+		'26.2': '0.161.1+26.2',
+		'26.3': '0.169.0+26.3'
+]
+if (!fabricApiByMinecraft.containsKey(minecraftVersion)) {
+	throw new GradleException(
+			"Unsupported minecraft_version '${minecraftVersion}'. Supported: ${fabricApiByMinecraft.keySet().join(', ')}"
+	)
+}
+def fabricApiVersion = (
+		project.findProperty('fabric_api_version') ?: fabricApiByMinecraft[minecraftVersion]
+).toString()
+
+base {
+	archivesName = "${project.archives_base_name}-mc${minecraftVersion}"
+}
+
+repositories {
+	mavenCentral()
+}
+
+sourceSets {
+	main {
+		def versionSpecificSources = file("src/versions/mc${minecraftVersion}/java")
+		if (versionSpecificSources.exists()) {
+			java.srcDir versionSpecificSources
+		}
+	}
+}
+
+dependencies {
+	// Minecraft 26.x uses Mojang's official names; no mappings dependency is needed.
+	minecraft "com.mojang:minecraft:${minecraftVersion}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${fabricApiVersion}"
+
+	testImplementation platform('org.junit:junit-bom:5.13.4')
+	testImplementation 'org.junit.jupiter:junit-jupiter'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+processResources {
+	def expansion = [
+			version          : project.version,
+			minecraft_version: minecraftVersion,
+			loader_version   : project.loader_version
+	]
+	inputs.properties expansion
+	filesMatching('fabric.mod.json') {
+		expand expansion
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+	it.options.encoding = 'UTF-8'
+	it.options.compilerArgs += ['-Xmaxerrs', '10000']
+}
+
+java {
+	withSourcesJar()
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+test {
+	useJUnitPlatform()
+	testLogging {
+		events 'passed', 'skipped', 'failed'
+		exceptionFormat = 'full'
+	}
+}
+
+jar {
+	from('LICENSE') {
+		rename { "${it}_${project.archives_base_name}" }
+	}
+}
+
+publishing {
+	publications {
+		create('mavenJava', MavenPublication) {
+			from components.java
+		}
+	}
+
+	repositories {
+	}
+}

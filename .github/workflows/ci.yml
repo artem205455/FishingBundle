@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    name: Minecraft ${{ matrix.minecraft }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        minecraft: ['26.2', '26.3']
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v6
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x ./gradlew
+
+      - name: Build and run tests (Minecraft ${{ matrix.minecraft }})
+        run: ./gradlew clean build -Pminecraft_version=${{ matrix.minecraft }} --no-daemon --stacktrace
+
+      - name: Verify JAR
+        shell: bash
+        run: |
+          set -euo pipefail
+          ls -l build/libs/
+          JAR=$(find build/libs -maxdepth 1 -name "fishingbundle-mc${{ matrix.minecraft }}-*.jar" \
+            ! -name "*-sources.jar" ! -name "*-dev.jar" | head -n 1)
+          if [ -z "$JAR" ]; then
+            echo "No mod JAR found for Minecraft ${{ matrix.minecraft }}" >&2
+            exit 1
+          fi
+          unzip -l "$JAR" | grep -q "fabric.mod.json"
+          unzip -l "$JAR" | grep -q "dev/fishingbundle/loot/FishingLootHandler.class"
+          unzip -l "$JAR" | grep -q "dev/fishingbundle/loot/FishingProbabilityManager.class"
+          unzip -l "$JAR" | grep -q "dev/fishingbundle/compat/MinecraftBundleFactory.class"
+          unzip -l "$JAR" | grep -q "dev/fishingbundle/mixin/FishingHookMixin.class"
+          echo "Verified JAR: $JAR"
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: fishingbundle-mc${{ matrix.minecraft }}
+          path: build/libs/*.jar
+          if-no-files-found: error

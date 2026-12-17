@@ -1,0 +1,21 @@
+# Gradle / Loom
+.gradle/
+build/
+out/
+run/
+loom-cache/
+.grunt/
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+
+# Java
+*.class
+
+# OS
+.DS_Store
+Thumbs.db
