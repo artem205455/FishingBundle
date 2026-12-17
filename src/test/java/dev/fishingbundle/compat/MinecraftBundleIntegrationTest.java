@@ -20,6 +20,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import net.minecraft.SharedConstants;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.item.BundleItem;
@@ -39,6 +41,25 @@ class MinecraftBundleIntegrationTest {
     static void bootstrapMinecraftRegistries() {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
+
+        // 26.x binds item prototypes from the server resource reload. Bare JVM
+        // tests never run that reload, so bind the relevant items explicitly
+        // before constructing ItemStacks (otherwise: "Components not bound yet").
+        DataComponentMap defaults = DataComponentMap.builder()
+                .set(DataComponents.MAX_STACK_SIZE, 64)
+                .build();
+        for (ItemResource resource : FishingLootConfig.resources()) {
+            bindItem(MinecraftItems.itemFor(resource.id()), defaults);
+        }
+        bindItem(Items.BUNDLE, defaults);
+        bindItem(Items.FISHING_ROD, defaults);
+    }
+
+    private static void bindItem(Item item, DataComponentMap defaults) {
+        Holder.Reference<Item> holder = item.builtInRegistryHolder();
+        if (!holder.areComponentsBound()) {
+            holder.bindComponents(defaults);
+        }
     }
 
     private static Map<Item, String> allowedItemsById() {

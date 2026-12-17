@@ -81,8 +81,9 @@ test {
 }
 
 jar {
+	def licenseBaseName = project.archives_base_name.toString()
 	from('LICENSE') {
-		rename { "${it}_${project.archives_base_name}" }
+		rename { "${it}_${licenseBaseName}" }
 	}
 }
 
