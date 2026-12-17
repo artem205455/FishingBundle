@@ -13,30 +13,46 @@ public final class FishingLootHandler {
     }
 
     public static FishingLootResult roll(int luckLevel, boolean openWater, FishingRandom random) {
+        FishingLootSettings.Snapshot settings = FishingLootSettings.snapshot();
         int categoryRoll = random.nextInt(FishingLootConfig.PROBABILITY_SCALE);
-        FishingCategory category = FishingProbabilityManager.selectCategory(luckLevel, openWater, categoryRoll);
+        FishingCategory category = FishingProbabilityManager.selectCategory(
+                settings, luckLevel, openWater, categoryRoll
+        );
 
         BundlePlan bundlePlan = null;
         if (category == FishingCategory.TREASURES) {
             int bundleRoll = random.nextInt(FishingLootConfig.PROBABILITY_SCALE);
-            if (isBundleRollSuccessful(bundleRoll)) {
+            if (isBundleRollSuccessful(settings.bundleChanceBasisPoints(), bundleRoll)) {
                 bundlePlan = TreasureBundleGenerator.generate(random);
             }
         }
         return new FishingLootResult(category, bundlePlan);
     }
 
-    /** True for the lowest 5% of a {@code [0, 10_000)} roll. */
+    /** True when the roll falls below the current bundle chance (default 5%). */
     public static boolean isBundleRollSuccessful(int roll) {
+        return isBundleRollSuccessful(
+                FishingLootSettings.snapshot().bundleChanceBasisPoints(),
+                roll
+        );
+    }
+
+    static boolean isBundleRollSuccessful(int bundleChanceBasisPoints, int roll) {
         if (roll < 0 || roll >= FishingLootConfig.PROBABILITY_SCALE) {
             throw new IllegalArgumentException(
                     "roll must be in [0, " + FishingLootConfig.PROBABILITY_SCALE + "), got " + roll
             );
         }
-        return roll < FishingLootConfig.BUNDLE_CHANCE_BASIS_POINTS;
+        if (bundleChanceBasisPoints < 0 || bundleChanceBasisPoints > FishingLootConfig.PROBABILITY_SCALE) {
+            throw new IllegalArgumentException(
+                    "Bundle chance must be in [0, " + FishingLootConfig.PROBABILITY_SCALE
+                            + "], got " + bundleChanceBasisPoints
+            );
+        }
+        return roll < bundleChanceBasisPoints;
     }
 
     public static double bundleChancePercent() {
-        return FishingLootConfig.BUNDLE_CHANCE_PERCENT;
+        return FishingLootSettings.bundleChancePercent();
     }
 }

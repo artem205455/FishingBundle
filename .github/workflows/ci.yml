@@ -48,6 +48,8 @@ jobs:
           unzip -l "$JAR" | grep -q "dev/fishingbundle/loot/FishingProbabilityManager.class"
           unzip -l "$JAR" | grep -q "dev/fishingbundle/compat/MinecraftBundleFactory.class"
           unzip -l "$JAR" | grep -q "dev/fishingbundle/mixin/FishingHookMixin.class"
+          unzip -l "$JAR" | grep -q "dev/fishingbundle/loot/FishingLootSettings.class"
+          unzip -l "$JAR" | grep -q "dev/fishingbundle/command/FishingBundleCommand.class"
           echo "Verified JAR: $JAR"
 
       - name: Upload build artifacts
